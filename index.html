@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr" manifest="cache.appcache">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexo Tech</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:#0a0d12;color:#e8eef5;
+  font:14px/1.7 "Segoe UI",Tahoma,Geneva,Verdana,sans-serif;
+  display:flex;align-items:center;justify-content:center}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(0,229,255,.13), transparent 60%),
+    radial-gradient(ellipse 700px 400px at 90% 110%, rgba(124,77,255,.12), transparent 60%),
+    #0a0d12;
+}
+#w{width:100%;max-width:560px;padding:28px 24px}
+
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.logo-img{
+  width:42px;height:42px;border-radius:12px;object-fit:cover;
+  display:block;flex:0 0 auto;
+  box-shadow:0 0 24px rgba(0,229,255,.25);
+  border:1px solid rgba(255,255,255,.08);
+}
+.brand-text{line-height:1.2}
+.brand-name{font-size:20px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#f3f7fb}
+.brand-name span{color:#00e5ff}
+.brand-sub{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#6b7a8d;margin-top:4px}
+
+.card{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;
+  padding:20px 20px 6px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);
+  backdrop-filter: blur(2px);
+}
+.row{display:flex;justify-content:space-between;min-height:28px;
+  align-items:baseline;gap:12px;padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.06)}
+.row:last-child{border-bottom:none}
+.lbl{color:#7f8ea1;white-space:nowrap;min-width:90px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.val{text-align:right;word-break:break-all;font-weight:600;color:#dbe6f2}
+
+.ok{color:#4dffb5}
+.warn{color:#ffd166}
+.err{color:#ff6b7a}
+.dim{color:#6b7a8d}
+
+#picker{margin-top:24px;display:none}
+.ptitle{font-size:11px;letter-spacing:.28em;text-transform:uppercase;
+  color:#8ea0b5;margin-bottom:14px;text-align:center;}
+.btns{display:flex;gap:12px}
+.btn{flex:1;padding:15px 0;border:none;border-radius:10px;
+  font:700 13px/1 "Segoe UI",Tahoma,Geneva,Verdana,sans-serif;
+  cursor:pointer;text-transform:uppercase;letter-spacing:.14em;
+  text-align:center;transition:all .15s ease}
+.btn{background:linear-gradient(135deg,#00e5ff,#38b6ff);color:#051018;
+  box-shadow:0 6px 20px rgba(0,229,255,.2)}
+.btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:#d7e3ef;border:1px solid rgba(255,255,255,.18);box-shadow:none}
+.btn.ghost:hover:not(:disabled){border-color:#00e5ff;color:#00e5ff;background:rgba(0,229,255,.05)}
+
+.btn:focus:not(:disabled), .btn.ghost:focus:not(:disabled){
+  outline:2px solid #00e5ff; outline-offset:3px;
+}
+
+.btn:disabled{
+  background:#1a2028;
+  color:#5e6b7a;
+  border-color:#1a2028;
+  cursor:not-allowed;
+  box-shadow:none;
+}
+
+#note{margin-top:16px;font-size:11px;color:#6b7a8d;min-height:18px;text-align:center;letter-spacing:.04em}
+.footer{margin-top:22px;text-align:center;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#4f5d6d}
+.footer b{color:#7c8ea3;font-weight:600}
+</style>
+</head>
+<body>
+<div id="w">
+  <div class="brand">
+    <img class="logo-img" src="logo.jpg" alt="Nexo Tech">
+    <div class="brand-text">
+      <div class="brand-name">Nexo <span>Tech</span></div>
+      <div class="brand-sub">PS4 Host &bull; 13.xx - 14.04</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="lbl">Firmware</span><span class="val" id="v-fw">d&eacute;tection...</span></div>
+    <div class="row"><span class="lbl">Compatibilit&eacute;</span><span class="val" id="v-sup">&mdash;</span></div>
+    <div class="row"><span class="lbl">Statut</span><span class="val" id="v-st">d&eacute;tection du firmware...</span></div>
+    <div class="row"><span class="lbl">Cache</span><span class="val" id="v-cache">&mdash;</span></div>
+  </div>
+
+  <div id="picker">
+    <div class="ptitle" id="picker-title">Pr&ecirc;t</div>
+    <div class="btns" id="btn-container"></div>
+  </div>
+  <div id="note"></div>
+  <div class="footer"><b>Nexo Tech</b> &mdash; interface personnalis&eacute;e</div>
+</div>
+
+<script>
+(function () {
+    function $(id) { return document.getElementById(id); }
+    function set(id, txt, cls) {
+        var e = $(id);
+        if (e) {
+            e.textContent = txt;
+            e.className = "val" + (cls " " " + cls : "");
+        }
+    }
+    function setState(t, c) {
+        var cls = c === "warn" " "warn" : c === "bad" " "err" : c === "ok" " "ok" : "";
+        set("v-st", t, cls);
+    }
+    function setCache(t, ok) {
+        set("v-cache", t, ok " "ok" : "dim");
+    }
+
+    var params = new URLSearchParams(location.search);
+    /* Every row js/ps4_offsets.js carries, and which kernel stage drives it:
+         10.01-12.02  lapse      (js/chain_lapse.js, 11.52 aliases 11.50)
+         12.50-12.52  poops      (js/chain_poops.js)
+         13.00-13.52  this page  (js/jb.js)
+         14.00-14.02  afterglow  (js/afterglow.js, 14.02 uses goldhen_1402.bin / hen_1404.bin)
+         14.04        afunix     (js/chain_afunix.js + js/stages/, goldhen_1404.bin / hen_1404.bin)
+       13.00 is not poops here: its row has the full kernel table and is
+       proven through the aio chain this page already runs.
+       12.20-12.49 are absent on purpose -- lapse ends at 12.02 and poops
+       starts at 12.50, so nothing drives them. */
+    var SUPPORTED = {
+        1001: 1, 1100: 1, 1150: 1, 1152: 1, 1200: 1, 1202: 1,
+        1250: 1, 1252: 1,
+        1300: 1, 1302: 1, 1304: 1, 1350: 1, 1352: 1, 1400: 1, 1402: 1, 1404: 1,
+    };
+
+    var key = null, fwnum = null;
+    var m = /PlayStation\s+4[\/ ](\d+)\.(\d+)/.exec(navigator.userAgent);
+    if (m) {
+        var ms = parseInt(m[2], 16).toString(16);
+        if (ms.length < 2) ms = "0" + ms;
+        key = m[1] + "." + ms;
+        fwnum = parseInt(m[1], 10) * 100 + parseInt(ms, 10);
+    }
+
+    var forced = params.get("force") === "1";
+    var supported = forced || (fwnum !== null && SUPPORTED[fwnum] === 1);
+
+    set("v-fw", key || "Non PS4", key " "ok" : "err");
+    set("v-sup", supported " "Compatible" : "Non compatible", supported " "ok" : "err");
+
+    function go(payload) {
+        setState("Chargement du jailbreak...", "warn");
+        var options = new URLSearchParams(location.search || location.hash.slice(1));
+        if (payload) options.set("payload", payload);
+        var query = options.toString();
+        location.replace("load.html" + (query " "#" + query : ""));
+    }
+
+    function showPicker(isSupported) {
+        var picker = $("picker");
+        var container = $("btn-container");
+        var ptitle = $("picker-title");
+
+        picker.style.display = "block";
+        container.innerHTML = "";
+
+        if (!isSupported) {
+            setState("Firmware non support&eacute;", "err");
+            ptitle.textContent = "Non support&eacute; (" + (key || "inconnu") + ")";
+
+            var btn = document.createElement("button");
+            btn.className = "btn ghost";
+            btn.textContent = "Forcer";
+            btn.onclick = function () { go(); };
+            container.appendChild(btn);
+            btn.focus();
+        } else {
+            setState("Pr&ecirc;t", "ok");
+            ptitle.textContent = "Choisir le payload (X)";
+
+            /* GoldHEN (default, always focused first) */
+            var btnGH = document.createElement("button");
+            btnGH.className = "btn";
+            btnGH.textContent = "GoldHEN";
+            btnGH.setAttribute("tabindex", "1");
+            btnGH.onclick = function () { go("goldhen"); };
+
+            /* HEN (only reachable by navigating right / sliding pad) */
+            var btnHen = document.createElement("button");
+            btnHen.className = "btn ghost";
+            btnHen.textContent = "HEN";
+            btnHen.setAttribute("tabindex", "2");
+            btnHen.onclick = function () { go("hen"); };
+
+            container.appendChild(btnGH);
+            container.appendChild(btnHen);
+
+            /*
+             * Focus GoldHEN immediately. Pressing X on the PS4 controller
+             * fires the focused button immediately.
+             */
+            btnGH.focus();
+
+            var note = $("note");
+            if (note) { note.textContent = ""; }
+
+            /*
+             * Keyboard trap: arrow-key / D-pad navigation between
+             * the two buttons so the PS4 controller works correctly.
+             */
+            function handleNav(e) {
+                var focused = document.activeElement;
+                if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                    e.preventDefault();
+                    if (focused === btnGH && !btnHen.disabled) { btnHen.focus(); }
+                } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    if (focused === btnHen && !btnGH.disabled) { btnGH.focus(); }
+                }
+            }
+
+            btnGH.addEventListener("keydown", handleNav);
+            btnHen.addEventListener("keydown", handleNav);
+        }
+    }
+
+    function promptReload() {
+        setState("Mise &agrave; jour pr&ecirc;te", "warn");
+        var picker = $("picker");
+        var container = $("btn-container");
+        var ptitle = $("picker-title");
+
+        picker.style.display = "block";
+        ptitle.textContent = "Cache mis &agrave; jour";
+        container.innerHTML = "";
+
+        var btn = document.createElement("button");
+        btn.className = "btn";
+        btn.textContent = "Recharger";
+        btn.onclick = function () { location.reload(); };
+        container.appendChild(btn);
+        btn.focus();
+    }
+
+    var ac = window.applicationCache;
+
+    function cacheReady() {
+        setCache("en cache &mdash; pr&ecirc;t hors ligne", true);
+        showPicker(supported);
+    }
+    function cacheError() {
+        if (ac.status === ac.IDLE) return cacheReady();
+        setCache("cache indisponible &mdash; reconnectez puis rechargez", false);
+        showPicker(supported);
+    }
+    function cacheUpdated() {
+        try { ac.swapCache(); } catch (e) {}
+        setCache("mise &agrave; jour t&eacute;l&eacute;charg&eacute;e", true);
+        promptReload();
+    }
+    function cacheDownloading() {
+        setCache("mise en cache...", false);
+        $("picker").style.display = "none";
+    }
+
+    if (!ac) {
+        setCache("cache hors ligne non support&eacute;", false);
+        showPicker(supported);
+    } else {
+        ac.addEventListener("downloading", cacheDownloading, false);
+        ac.addEventListener("progress", function (e) {
+            if (e && e.total) setCache("mise en cache " + Math.round(e.loaded / e.total * 100) + "%", false);
+        }, false);
+        ac.addEventListener("cached",      cacheReady,    false);
+        ac.addEventListener("noupdate",    cacheReady,    false);
+        ac.addEventListener("updateready", cacheUpdated,  false);
+        ac.addEventListener("error",       cacheError,    false);
+        ac.addEventListener("obsolete",    cacheError,    false);
+
+        if      (ac.status === ac.UPDATEREADY)  cacheUpdated();
+        else if (ac.status === ac.IDLE)         cacheReady();
+        else if (ac.status === ac.DOWNLOADING)  cacheDownloading();
+        else if (!navigator.onLine || ac.status === ac.OBSOLETE) cacheError();
+        else setCache("v&eacute;rification du cache...", false);
+    }
+})();
+</script>
+</body>
+</html>
